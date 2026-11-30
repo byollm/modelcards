@@ -11,10 +11,9 @@ It is not a property of the model name.
 symbols, and exact helper profile mappings. It is a display feed. It grants no
 download, install, launch, or sharing authority.
 
-| Card | Recipes |
-| --- | --- |
-| [Qwen 3.6 27B](cards/qwen3.6-27b.json) | Validated serial API baseline; failed MLX-Node MTP comparisons at depths 1, 3 and 5 |
-| [Qwen 3.8 27B](cards/qwen3.8-27b.json) | Validated NativeV4/APIv5 MTP serving recipe and serial baseline; separate standalone MTP worker; failed MLX-Node DFlash2 comparison |
+[MODELS.md](MODELS.md) is the generated top-level list of every active model
+card, its exact helper profiles, and each mapped recipe's required-check status.
+Active means mapped to a helper profile, not installed or running.
 
 ## Choose the fastest validated recipe
 
@@ -85,7 +84,8 @@ check. A local source build cannot stand in for a serving test. Evidence declare
 its scope with `recipe_ids`, `validated_checks`, and `validated_capabilities`.
 Before publishing card changes, regenerate `index.json` with
 `go run ./cmd/check-cards/main.go -write-index`. Its hashes must describe the exact
-published card bytes.
+published card bytes. The same command regenerates `MODELS.md`; the ordinary check
+rejects a stale active-model summary.
 
 `amesh_profile_ids` maps a recipe to exact helper profiles. An empty list means no
 helper profile has been linked. Display symbols use SF Symbols names; other

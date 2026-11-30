@@ -257,3 +257,48 @@ func TestMeasuredPromptCountsRejectNoncanonicalMeasurementKeys(t *testing.T) {
 		})
 	}
 }
+
+func TestActiveModelsDocumentIncludesEveryMappedModelAndRecipe(t *testing.T) {
+	cards := []card{publishedCard(t, "qwen3.6-27b.json"), publishedCard(t, "qwen3.8-27b.json")}
+	entries := []indexEntry{
+		{ID: cards[0].ID, Name: cards[0].Name, Path: "cards/qwen3.6-27b.json", ModelType: cards[0].ModelType, AmeshProfileIDs: []string{"yukon-qwen3_6-27b-mixed4bit"}},
+		{ID: cards[1].ID, Name: cards[1].Name, Path: "cards/qwen3.8-27b.json", ModelType: cards[1].ModelType, AmeshProfileIDs: []string{"yukon-qwen3_8-27b-4bit", "yukon-qwen3_8-27b-mtp-4bit"}},
+	}
+	data, err := renderModels(cards, entries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	for _, want := range []string{
+		"**2 active model cards · 3 active helper profiles.**",
+		"[Qwen 3.6 27B](cards/qwen3.6-27b.json)",
+		"[Qwen 3.8 27B](cards/qwen3.8-27b.json)",
+		"`qwen36-yukon-serial-api-v4` (serial_fallback; 9/9 passed)",
+		"`qwen38-yukon-serial-api-v4` (serial_fallback; 9/9 passed)",
+		"`qwen38-yukon-native-mtp-api-v5` (validated; 9/9 passed)",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("active model document is missing %q", want)
+		}
+	}
+	for _, unmapped := range []string{"qwen36-mlx-node-native-mtp-depth1", "qwen38-mlx-node-dflash2", "qwen38-yukon-native-mtp-0863b06"} {
+		if strings.Contains(text, unmapped) {
+			t.Errorf("unmapped recipe %q appeared in the active model document", unmapped)
+		}
+	}
+}
+
+func TestActiveModelsDocumentOmitsUnmappedCards(t *testing.T) {
+	c := publishedCard(t, "qwen3.6-27b.json")
+	data, err := renderModels([]card{c}, []indexEntry{{ID: c.ID, Name: c.Name, Path: "cards/qwen3.6-27b.json"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	if !strings.Contains(text, "**0 active model cards · 0 active helper profiles.**") || !strings.Contains(text, "No active model cards are published.") {
+		t.Fatalf("unmapped card produced an incorrect empty summary:\n%s", text)
+	}
+	if strings.Contains(text, c.Name) {
+		t.Fatalf("unmapped card appeared as active:\n%s", text)
+	}
+}
